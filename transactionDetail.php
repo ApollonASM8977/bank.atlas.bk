@@ -1,30 +1,15 @@
 <?php
-session_start();
-include "db_connect.php";
-
-if (!isset($_SESSION['id'])) {
-    header("Location: index.php");
-    exit();
-}
-
-$id = $_SESSION['id'];
-
-// retrieve user balance
-$sql_balance = "SELECT balance FROM atlasin WHERE id='$id'";
-$result_balance = mysqli_query($conn, $sql_balance);
-$balance = mysqli_fetch_assoc($result_balance)['balance'];
-
-// retrieve user transactions
-$sql_transactions = "SELECT t.timestamp, s.name as sender_name, s.phone as sender_phone, r.name as receiver_name, r.phone 
-as receiver_phone, (t.amount - t.fees) as amount ,t.transaction_number as trans_id
-                     
-                     FROM transaction t
-                     JOIN atlasin s ON t.sender = s.id
-                     JOIN atlasin r ON t.receiver = r.id
-                     WHERE t.sender='$id' OR t.receiver='$id'";
-
-
-$result_transactions = mysqli_query($conn, $sql_transactions);
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$id = require_login();
+$balance = db_row($conn, 'SELECT balance FROM atlasin WHERE id = ?', 'i', $id)['balance'] ?? 0;
+$result_transactions = db_query($conn, "SELECT t.timestamp, a1.name AS sender_name, a1.phone AS sender_phone, a2.name AS receiver_name, a2.phone AS receiver_phone,
+           (t.amount - t.fees) AS amount, t.transaction_number AS trans_id
+    FROM transaction t
+    JOIN atlasin a1 ON t.sender = a1.id
+    JOIN atlasin a2 ON t.receiver = a2.id
+    WHERE t.sender = ? OR t.receiver = ?
+    ORDER BY t.timestamp DESC", 'ii', $id, $id);
 ?>
 
 <!DOCTYPE html>
@@ -113,13 +98,13 @@ $result_transactions = mysqli_query($conn, $sql_transactions);
             <tbody>
                 <?php while ($row = mysqli_fetch_assoc($result_transactions)): ?>
                     <tr>
-                       <td><?php echo $row['timestamp']; ?></td>
-									<td><?php echo $row['sender_name']; ?></td>
-									<td><?php echo $row['sender_phone']; ?></td>
-									<td><?php echo $row['receiver_name']; ?></td>
-									<td><?php echo $row['receiver_phone']; ?></td>
+                       <td><?= e($row['timestamp']) ?></td>
+									<td><?= e($row['sender_name']) ?></td>
+									<td><?= e($row['sender_phone']) ?></td>
+									<td><?= e($row['receiver_name']) ?></td>
+									<td><?= e($row['receiver_phone']) ?></td>
                                     <td><?php echo number_format($row['amount'], 0, '', ','); ?> FCFA</td>
-                                    <td><?php echo $row['trans_id']; ?></td>
+                                    <td><?= e($row['trans_id']) ?></td>
                     </tr>
                 <?php endwhile; ?>
             </tbody>

@@ -1,28 +1,13 @@
 <?php
-session_start();
-include "db_connect.php";
-
-if (!isset($_SESSION['id'])) {
-    header("Location: index.php");
-    exit();
-}
-
-$id = $_SESSION['id'];
-
-// retrieve user balance
-$sql_balance = "SELECT balance FROM atlasin WHERE id='$id'";
-$result_balance = mysqli_query($conn, $sql_balance);
-$balance = mysqli_fetch_assoc($result_balance)['balance'];
-
-// retrieve user transactions
-$sql_transactions = "SELECT t.timestamp, t.sender, t.fees, u.name as sender_name, u.phone as sender_phone
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$id = require_admin($conn);
+$balance = db_row($conn, 'SELECT balance FROM atlasin WHERE id = ?', 'i', $id)['balance'] ?? 0;
+$result_transactions = db_query($conn, "SELECT t.timestamp, t.sender, t.fees, u.name AS sender_name, u.phone AS sender_phone
     FROM transaction t
     INNER JOIN atlasin u ON t.sender = u.id
     WHERE t.fees > 0
-    ORDER BY t.timestamp DESC "; 
-
-
-$result_transactions = mysqli_query($conn, $sql_transactions);
+    ORDER BY t.timestamp DESC");
 ?>
 
 <!DOCTYPE html>
@@ -108,9 +93,9 @@ $result_transactions = mysqli_query($conn, $sql_transactions);
             <tbody>
                 <?php while ($row = mysqli_fetch_assoc($result_transactions)): ?>
                     <tr>
-                       <td><?php echo $row['timestamp']; ?></td>
-                        <td><?php echo $row['sender_name']; ?></td>
-                        <td><?php echo $row['sender_phone']; ?></td>
+                       <td><?= e($row['timestamp']) ?></td>
+                        <td><?= e($row['sender_name']) ?></td>
+                        <td><?= e($row['sender_phone']) ?></td>
 						<td><?php echo number_format($row['fees'], 0, '', ','); ?> FCFA</td>
                     </tr>
                 <?php endwhile; ?>

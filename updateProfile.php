@@ -1,52 +1,37 @@
 <?php
-session_start();
-include "db_connect.php";
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$id = require_login();
+$message = "";
 
-if (!isset($_SESSION['id'])) {
-    header("Location: index.php");
-    exit();
-}
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    csrf_check();
+    $current = db_row($conn, 'SELECT name, email, phone FROM atlasin WHERE id = ?', 'i', $id);
+    $new_name  = post_text('name')  !== '' ? post_text('name')  : $current['name'];
+    $new_email = post_text('email') !== '' ? post_text('email') : $current['email'];
+    $new_phone = post_text('phone') !== '' ? post_text('phone') : $current['phone'];
 
-$id = $_SESSION['id'];
-$name = "";
-$email = "";
-$phone = "";
-
-// retrieve user information
-// retrieve user information
-$sql = "SELECT * FROM atlasin WHERE id='$id'";
-$result = mysqli_query($conn, $sql);
-if (mysqli_num_rows($result) === 1) {
-    $row = mysqli_fetch_assoc($result);
-    $name = $row['name'];
-    $email = $row['email'];
-    $phone = $row['phone'];
-}
-
-// check if email or phone is already in use
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $new_name = mysqli_real_escape_string($conn, $_POST['name']);
-    $new_email = mysqli_real_escape_string($conn, $_POST['email']);
-    $new_phone = mysqli_real_escape_string($conn, $_POST['phone']);
-
-    // check if new email or phone is already in use
-    $sql = "SELECT * FROM atlasin WHERE (email='$new_email' OR phone='$new_phone') AND id!='$id'";
-    $result = mysqli_query($conn, $sql);
-    if (mysqli_num_rows($result) > 0) {
-        $message = "Email or phone already use.";
+    if (mb_strlen($new_name) > 100) {
+        $message = "Name is too long (100 characters at most).";
+    } elseif (!filter_var($new_email, FILTER_VALIDATE_EMAIL)) {
+        $message = "Please enter a valid email address.";
+    } elseif (!preg_match('/^\+?[0-9]{8,14}$/', $new_phone)) {
+        $message = "Please enter a valid phone number (8 to 14 digits).";
+    } elseif (db_row($conn, 'SELECT id FROM atlasin WHERE (email = ? OR phone = ?) AND id != ?', 'ssi', $new_email, $new_phone, $id)) {
+        $message = "Email or phone already used.";
     } else {
-        // update user information
-        $sql = "UPDATE atlasin SET Name='$new_name', email='$new_email', phone='$new_phone' WHERE id='$id'";
-        if (mysqli_query($conn, $sql)) {
-            $_SESSION['name'] = $new_name;
-            $message = "Profile updated successfully.";
-            echo "<script>setTimeout(function(){ window.location.href='atlasmoney.php'; }, 3000);</script>";
-        } else {
-            $message = "Error updating record: " . mysqli_error($conn);
-        }
+        db_query($conn, 'UPDATE atlasin SET name = ?, email = ?, phone = ? WHERE id = ?', 'sssi', $new_name, $new_email, $new_phone, $id);
+        $_SESSION['name'] = $new_name;
+        $_SESSION['phone'] = $new_phone;
+        $message = "Profile updated successfully.";
+        header("Refresh: 3; url=atlasmoney.php");
     }
 }
 
+$row = db_row($conn, 'SELECT name, email, phone FROM atlasin WHERE id = ?', 'i', $id);
+$name = $row['name'] ?? '';
+$email = $row['email'] ?? '';
+$phone = $row['phone'] ?? '';
 ?>
 
 <!DOCTYPE html>
@@ -126,19 +111,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <header>
     <h2>Profile</h2>
     <?php if (!empty($message)) { ?>
-    <p><?php echo $message; ?></p>
+    <p><?= e($message) ?></p>
 <?php } ?>
 
     </header>
-    <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]);?>">
-        <label for="name"> <b> Old Name :  <?php echo $name; ?> </b> <br>New Name : </label>
+    <form method="post" action="updateProfile.php">
+        <?= csrf_field() ?>
+        <label for="name"> <b> Old Name :  <?= e($name) ?> </b> <br>New Name : </label>
         <input type="text" id="name" name="name" value="">
 
-        <label for="email"> <b> Old Email : <?php echo $email; ?></b><br>New Email : </label>
+        <label for="email"> <b> Old Email : <?= e($email) ?></b><br>New Email : </label>
         <input type="text" id="email" name="email" value="">
 
-        <label for="phone"><b> Old Phone: <?php echo $phone; ?></b><br>New Phone : </label>
-        <input type="text" id="phone" name="phone" value="" maxlength="10">
+        <label for="phone"><b> Old Phone: <?= e($phone) ?></b><br>New Phone : </label>
+        <input type="text" id="phone" name="phone" value="" maxlength="15">
 
         <input type="submit" name="submit" value="Update"> <br> <br>
         <input type="button" value="Back" onclick="window.location.href='atlasmoney.php'">

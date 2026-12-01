@@ -13,12 +13,12 @@
 ## Features
 
 - 🔐 **Authentication** — Login with phone number + password, session management
-- 🛡️ **Brute-force protection** — Account lockout after 3 failed attempts (1-hour suspension)
+- 🛡️ **Brute-force protection** — Account lockout after 3 failed attempts (1-hour suspension), counted in the database per account
 - 📝 **Registration** — New account creation with duplicate phone/email detection
 - 💸 **Send Money** — Transfer funds to any registered phone number
 - 💰 **Transaction Fees** — 1% fee per transaction, credited to admin account
 - 📊 **Transaction History** — Full history with sender/receiver details and transaction IDs
-- 🔑 **Forgot Password** — Password reset functionality
+- 🔑 **Forgot Password** — Reset through an Atlas Money agent after an identity check (no unverified online reset)
 - 🛠️ **Admin Panel** — Fee management and user overview
 - 📞 **Assistance** — Contact/support page
 
@@ -28,15 +28,16 @@
 
 | Feature | Status |
 |---------|--------|
-| SQL Injection protection (prepared statements) | ✅ `login.php`, `server.php` |
-| XSS protection (htmlspecialchars) | ✅ All user-facing outputs |
-| Session-based authentication | ✅ |
-| Login rate limiting (3 attempts / 1 hour) | ✅ |
-| CSRF protection | ⚠️ Not yet implemented |
-| Password hashing (bcrypt) | ⚠️ Planned — currently plain text (dev/demo only) |
+| SQL injection protection (prepared statements) | ✅ every query (`security.php`: `db_query`, `db_row`) |
+| XSS protection | ✅ every output escaped (`e()` for HTML, `js()` for scripts) |
+| CSRF protection | ✅ a token on every form that changes something |
+| Password hashing | ✅ `password_hash()` / `password_verify()`; no plain-text password anywhere |
+| Access control | ✅ admin pages only for an account with `is_admin = 1`, checked in the database on every request |
+| Login rate limiting | ✅ 3 failed attempts lock the account for 1 hour (stored in the database) |
+| Session | ✅ new session id at sign-in, HttpOnly and SameSite cookie (Secure over HTTPS) |
 | HTTPS enforcement | ⚠️ Configure via server (Apache/Nginx) |
 
-> **Note:** This project was built for educational purposes. For production deployment, enable password hashing with `password_hash()` / `password_verify()` and enforce HTTPS.
+> **Note:** This project was built for educational purposes. Security fixes of 2026-12-01 (shared security scan): see `docs/agent/HANDOFF.md`. Before any real deployment: HTTPS, a real identity check for password resets, and a review of the money flows.
 
 ---
 
@@ -52,14 +53,19 @@ bank.atlas.bk/
 ├── atlasmoney.php      # Main dashboard (balance + recent transactions)
 ├── SendMoney.php       # Money transfer
 ├── transactionDetail.php # Full transaction history
-├── forgetPassword.php  # Password reset
+├── forgetPassword.php  # How to reset a password (through an agent)
+├── ResetPassword.php   # Change of password by the signed-in user
+├── updateProfile.php   # Profile
+├── delete.php          # Account deletion
+├── Withdraw.php        # Withdrawal through an agent
 ├── AdminPage.php       # Admin dashboard
 ├── AdminFees.php       # Fee management
-├── Assistance.php      # Support page
-├── db_connect.php      # Database connection
+├── Assistance.php      # Support page (form)
+├── Assistance1.php     # Support request handler
+├── security.php        # Shared start: session, CSRF, escaping, access checks, prepared queries
+├── db_connect.php      # Database connection (environment variables)
 ├── atlasmoney.sql      # Database schema + seed
 ├── atlas.css           # Main styles
-├── atlas.js            # Client-side scripts
 └── .github/workflows/  # CI pipeline
 ```
 
@@ -67,28 +73,8 @@ bank.atlas.bk/
 
 ## Database Schema
 
-```sql
--- Main users table
-CREATE TABLE atlasin (
-    id         INT AUTO_INCREMENT PRIMARY KEY,
-    name       VARCHAR(100),
-    email      VARCHAR(100) UNIQUE,
-    phone      VARCHAR(15)  UNIQUE,
-    password   VARCHAR(255),
-    balance    DECIMAL(15,2) DEFAULT 0.00
-);
-
--- Transactions table
-CREATE TABLE transaction (
-    id                 INT AUTO_INCREMENT PRIMARY KEY,
-    sender             INT,
-    receiver           INT,
-    amount             DECIMAL(15,2),
-    fees               DECIMAL(15,2),
-    transaction_number VARCHAR(50),
-    timestamp          TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
+The full schema is `atlasmoney.sql`: tables `atlasin` (users, with `password` hashed, `is_admin`, `role` = `user` or `agent`,
+`failed_logins`, `locked_until`), `transaction` and `assistance`. Amounts are `DECIMAL(15,2)`.
 
 ---
 
@@ -109,22 +95,26 @@ git clone https://github.com/ApollonASM8977/bank.atlas.bk.git
 # Open phpMyAdmin or MySQL CLI:
 mysql -u root -p < atlasmoney.sql
 
-# 3. Configure the connection
-# Edit db_connect.php if needed:
-$sname    = "localhost";
-$usname   = "root";
-$password = "";
-$db_name  = "atlasmoney";
+# 3. Configure the connection (only if it is not XAMPP's default root without password):
+#    set the environment variables DB_HOST, DB_USER, DB_PASSWORD, DB_NAME (never write them in the code)
 
 # 4. Place in your web server root (e.g. htdocs/ for XAMPP)
 # 5. Open http://localhost/bank.atlas.bk/
 ```
 
-### Default Admin Account
+### Create the administrator
+
+The demo accounts of `atlasmoney.sql` are fictitious and have no usable password. Account 1 is the administrator
+(it receives the fees). Give it a password of your own, once, on your computer:
+
+```bash
+php -r "echo password_hash('choose-a-long-password', PASSWORD_DEFAULT), PHP_EOL;"
+# then, in MySQL:  UPDATE atlasin SET password = '<the line printed above>' WHERE id = 1;
 ```
-Phone    : 0000000000
-Password : REMOVED
-```
+
+Agents (who receive withdrawals): `UPDATE atlasin SET role = 'agent' WHERE phone = '...';`
+
+The database of an older version (password column `int(4)`, no `is_admin`) must be imported again from `atlasmoney.sql`.
 
 ---
 

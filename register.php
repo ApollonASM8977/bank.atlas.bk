@@ -1,3 +1,7 @@
+<?php
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+?>
 <!-- © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved -->
 <!DOCTYPE html>
 <html lang="en">
@@ -9,6 +13,7 @@
   </head>
   <body>
     <form action="server.php" method="POST" style="border: 1px solid #ccc">
+      <?= csrf_field() ?>
       <?php if(isset($_GET['error'])): ?>
         <div class="error">
           <?php echo htmlspecialchars($_GET['error']); ?>
@@ -32,7 +37,7 @@
           <option value="+227">+227</option>
           <option value="+228">+228</option>
         </select>
-        <input type="text" name="phone" placeholder="PhoneNumber" maxlength="10" required /><br />
+        <input type="text" name="phone" placeholder="PhoneNumber" maxlength="15" required /><br />
         <label for="psw"><b>PASSWORD</b> <small style="color:#888">(min. 8 characters)</small></label>
         <input type="password" name="password" placeholder="At least 8 characters" minlength="8" maxlength="64" required /><br />
         <label for="psw"><b>REPEAT PASSWORD</b></label>

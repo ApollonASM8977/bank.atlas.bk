@@ -4,14 +4,16 @@
 
 ## This project
 
-- **What it is**: Atlas Money, a mobile money web application inspired by Wave and Orange Money (accounts, transfers, withdrawals, administration). Almost the same code as `AtlasMoney`: ask the owner which one is current before working.
+- **What it is**: Atlas Money, a mobile money web application inspired by Wave and Orange Money (accounts, transfers, withdrawals, administration). The current version (decision of the owner, 2026-12-01); `AtlasMoney` is the archived first version.
 - **Category**: Personnel; public repository: nothing private may be written in it (no secret, no private matter).
 - **Stack**: PHP 8, MySQL, HTML/CSS/JS, GitHub Actions (`bank.yml` on `main`).
 - **Install, run, test**:
-  - Local PHP and MySQL (for example XAMPP); import `atlasmoney.sql`; set the database connection in `db_connect.php` on this computer only (never commit real credentials).
+  - Local PHP and MySQL (for example XAMPP); import `atlasmoney.sql`; the connection reads DB_HOST, DB_USER, DB_PASSWORD, DB_NAME (XAMPP defaults otherwise; never commit credentials). Create the administrator as `README.md` says.
 - **Branches**: work and test on `stg`; `main` is production and only receives work the owner has validated, merged from `stg` on the owner's OK. A push to `main` deploys: the workflow `bank.yml` runs.
 - **Security scan**: `.github/workflows/security.yml` calls the shared kit `ApollonASM8977/security-kit` (gitleaks on the whole history, OSV-Scanner, Semgrep; read-only, pinned by commit) on every push to `stg` and `main`, every pull request, by hand, and on Mondays once the file is on the default branch; it fails when a secret is found. `.github/dependabot.yml` opens monthly update pull requests to `stg` (active only from the default branch). Report: `docs/agent/SECURITY_REPORT.md`, regenerated with `python security_report.py --only bank.atlas.bk` from the security-kit folder.
 - **Folder**: mini-PC `D:\My Project\Personnel\bank.atlas.bk`; on another computer, `~/agents-rules/sync-all.cmd` clones it in the same place under that computer's root.
 - **Where we are**: `README.md`; create `docs/agent/HANDOFF.md` (and the other traces of the master file) as soon as real work starts here.
-- **Rules learned on this project**: none yet.
+- **Rules learned on this project**:
+  - Every page starts with `require_once __DIR__ . '/security.php';` and uses its helpers: `db_query`/`db_row` (prepared statements only), `e()` for HTML and `js()` for scripts, `csrf_field()` in every POST form and `csrf_check()` in its handler, `require_login()` / `require_admin($conn)`.
+  - No account, password or real personal data in the code, the SQL dump or the README (public repository).
 - **Council** (master section 3D): default experts Sécurité Red Team, Sécurité Blue Team, Finance / business, Juridique / conformité (payments).

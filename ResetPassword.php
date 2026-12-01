@@ -1,66 +1,32 @@
 <?php
-session_start();
-
-if (!isset($_SESSION['id'])) {
-  header('Location: login.php');
-  exit();
-}
-
-$sname = "localhost";
-$usname = "root";
-$password = "";
-$db_name = "atlasmoney";
-
-$conn = new mysqli($sname, $usname, $password, $db_name);
-
-if ($conn->connect_error) {
-  die("Connection failed: " . $conn->connect_error);
-}
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$id = require_login();
 
 if (isset($_POST['reset'])) {
+    csrf_check();
+    $old_password     = $_POST['old_password'] ?? '';
+    $new_password     = $_POST['new_password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+    $stored = db_row($conn, 'SELECT password FROM atlasin WHERE id = ?', 'i', $id)['password'] ?? '';
 
-  $id = $_SESSION['id'];
-  $old_password = $_POST['old_password'];
-  $new_password = $_POST['new_password'];
-  $confirm_password = $_POST['confirm_password'];
-
-  $sql = "SELECT password FROM atlasin WHERE id = $id";
-  $result = $conn->query($sql);
-  $row = $result->fetch_assoc();
-  $stored_password = $row['password'];
-
-  if ($new_password !== $confirm_password) {
-    $_SESSION['error'] = "Passwords do not match";
-    header('Location: resetPassword.php');
-    exit();
-  }
-
-  if (strlen($new_password) < 4) {
-    $_SESSION['error'] = "Password must be at least 4 characters long";
-    header('Location: resetPassword.php');
-    exit();
-  }
-
-  if ($stored_password !== $old_password) {
-    $_SESSION['error'] = "Old password is incorrect";
-    header('Location: resetPassword.php');
-    exit();
-  }
-
-  $sql = "UPDATE atlasin SET password = '$new_password' WHERE id = $id";
-
-  if ($conn->query($sql) === TRUE) {
-    $_SESSION['success'] = "Password reset successfully. Redirecting to home page...";
-    header("Refresh: 3; url=atlasmoney.php");
-  } else {
-    $_SESSION['error'] = "Error updating password: " . $conn->error;
-    header('Location: resetPassword.php');
-    exit();
-  }
+    if (!is_string($new_password) || $new_password !== $confirm_password) {
+        $_SESSION['error'] = "Passwords do not match";
+    } elseif (strlen($new_password) < 8 || strlen($new_password) > 64) {
+        $_SESSION['error'] = "Password must be 8 to 64 characters long";
+    } elseif (!is_string($old_password) || !password_verify($old_password, $stored)) {
+        $_SESSION['error'] = "Old password is incorrect";
+    } else {
+        db_query($conn, 'UPDATE atlasin SET password = ? WHERE id = ?', 'si', password_hash($new_password, PASSWORD_DEFAULT), $id);
+        session_regenerate_id(true);
+        $_SESSION['success'] = "Password changed successfully. Redirecting to home page...";
+        header("Refresh: 3; url=atlasmoney.php");
+    }
+    if (isset($_SESSION['error'])) {
+        header('Location: ResetPassword.php');
+        exit();
+    }
 }
-
-$conn->close();
-
 ?>
 
 <!DOCTYPE html>
@@ -151,21 +117,22 @@ $conn->close();
   <div class="form-container">
     <h1>Reset Password</h1>
     <?php if (isset($_SESSION['error'])): ?>
-      <div style="color: red;"><?php echo $_SESSION['error']; ?></div>
+      <div style="color: red;"><?= e($_SESSION['error']) ?></div>
       <?php unset($_SESSION['error']); ?>
     <?php endif; ?>
     <?php if (isset($_SESSION['success'])): ?>
-  <div style="color: green;"><?php echo $_SESSION['success']; ?></div>
+  <div style="color: green;"><?= e($_SESSION['success']) ?></div>
   <?php unset($_SESSION['success']); ?>
 <?php endif; ?>
 
     <form method="post">
+  <?= csrf_field() ?>
   <label for="old_password">Old Password:</label>
-  <input type="password" name="old_password" maxlength="4" required >  <br>
+  <input type="password" name="old_password" maxlength="64" required >  <br>
   <label for="new_password">New Password:</label>
-  <input type="password" name="new_password" maxlength="4" required > <br>
+  <input type="password" name="new_password" minlength="8" maxlength="64" required > <br>
   <label for="confirm_password">Confirm Password:</label>
-  <input type="password" name="confirm_password" maxlength="4" required>
+  <input type="password" name="confirm_password" minlength="8" maxlength="64" required>
   <input type="submit" name="reset" value="Reset Password">
   <input type="button" value="Back" onclick="window.location.href='updateProfile.php'">
 </form>

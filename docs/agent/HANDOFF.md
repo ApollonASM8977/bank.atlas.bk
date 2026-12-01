@@ -13,4 +13,21 @@ Dernière mise à jour : 01/12/2026.
 
 - Le passage du lundi, Dependabot et CodeQL ne travaillent que sur la branche par défaut : ils verront `stg` après une fusion
   vers la branche de production, à faire avec l'accord du propriétaire.
-- Corriger ce que le rapport signale.
+- **Corrections du 01/12/2026** (accord « Oui, bank seulement » : bank.atlas.bk est la version gardée, AtlasMoney est archivé) :
+  - `forgetPassword.php` laissait n'importe qui changer le mot de passe de n'importe quel compte avec la seule adresse
+    e-mail : la page renvoie maintenant vers un agent (vérification d'identité). Un vrai lien par e-mail ou SMS reste à faire.
+  - `ResetPassword.php` : injection SQL (un utilisateur pouvait changer d'autres colonnes, son solde par exemple) ;
+    l'ancien mot de passe est vérifié contre son empreinte, le nouveau est haché, 8 caractères au moins.
+  - `AdminPage.php` / `AdminFees.php` : ouvertes à tout compte connecté ; maintenant `is_admin = 1` lu en base à chaque requête.
+  - XSS stockée : un nom de profil s'affichait sans échappement dans l'historique des autres ; tout passe par `e()` / `js()`.
+  - CSRF sur tous les formulaires (suppression de compte, profil, assistance, connexion, inscription) ; requêtes préparées partout.
+  - Connexion : blocage compté en base par compte (vider ses cookies ne le contourne plus), nouvel identifiant de session.
+  - Retrait : seulement vers un compte `role = 'agent'` ; montants comparés en décimaux (le solde pouvait passer sous 0).
+  - Schéma : `password` en `int(4)` ne pouvait pas contenir un mot de passe haché (l'inscription ne marchait pas) ; colonnes
+    `is_admin`, `role`, `failed_logins`, `locked_until` ; montants décimaux ; données d'exemple fictives sans mot de passe.
+  - Supprimés : `registration.php` (inutilisé, lançait une inscription vide) et `atlas.js` (inutilisé, faille XSS signalée).
+  - Vérifié : `php -l` sur tous les fichiers, aucune requête non préparée, aucun affichage non échappé, un jeton CSRF vérifié
+    par chaque page qui reçoit un formulaire. **Pas encore vérifié en faisant tourner l'appli** (pas de MySQL sur le mini-PC).
+- **À signaler au propriétaire** : l'historique public du dépôt contient l'ancien `atlasmoney.sql` avec de vrais e-mails et
+  téléphones et des mots de passe d'exemple en clair ; le nettoyer demande une réécriture d'historique (son accord). Le README
+  public donnait aussi le compte administrateur ; il est retiré de la version actuelle.

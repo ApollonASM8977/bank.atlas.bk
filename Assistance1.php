@@ -1,38 +1,25 @@
 <?php
-	session_start();
-	$id = $_SESSION["id"]; // assuming you have stored user ID in the session
-	$date = $_POST["date"];
-	$issue = $_POST["issue"];
-	$expectation = $_POST["expectation"];
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$id = require_login();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: Assistance.php');
+    exit();
+}
+csrf_check();
 
-	$errors = array();
-	if (empty($date)) {
-	  $errors[] = "Date is required";
-	}
-	if (empty($issue)) {
-	  $errors[] = "Issue description is required";
-	}
-	if (empty($expectation)) {
-	  $errors[] = "Expectation is required";
-	}
+$date        = post_text('date');
+$issue       = post_text('issue');
+$expectation = post_text('expectation');
+$day = DateTime::createFromFormat('!Y-m-d', $date);
+if (!$day || $day->format('Y-m-d') !== $date || $issue === '' || $expectation === ''
+    || mb_strlen($issue) > 2000 || mb_strlen($expectation) > 2000) {
+    http_response_code(400);
+    exit('Please fill in the date, the issue and the expectation (2000 characters at most each).');
+}
 
-	// database connection 
-
-	$conn = new mysqli('localhost','root','','atlasmoney');
-	if($conn-> connect_error){
-	    die('Connection failed : '.$conn-> connect_error );
-	}else{
-	    // retrieve name and phone from the database using the user ID
-	    $query = "SELECT name, phone FROM atlasin WHERE id = $id";
-	    $result = mysqli_query($conn, $query);
-	    $row = mysqli_fetch_assoc($result);
-	    $name = $row["name"];
-	    $phone = $row["phone"];
-
-	    // insert the assistance request into the database
-	    $reg = "INSERT INTO assistance(name,phone,date,issue,expectation) VALUES ('$name','$phone','$date','$issue','$expectation')";
-	    mysqli_query($conn, $reg);
-	    header("Location: RequestSend.html");
-	    exit();
-	}
-?>
+$user = db_row($conn, 'SELECT name, phone FROM atlasin WHERE id = ?', 'i', $id);
+db_query($conn, 'INSERT INTO assistance (name, phone, date, issue, expectation) VALUES (?, ?, ?, ?, ?)',
+    'sssss', $user['name'], $user['phone'], $date, $issue, $expectation);
+header('Location: RequestSend.html');
+exit();

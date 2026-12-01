@@ -1,14 +1,11 @@
-
 <?php
-if (!isset($_SESSION)) { 
-    session_start(); 
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$_SESSION = [];
+if (ini_get('session.use_cookies')) {
+    $p = session_get_cookie_params();
+    setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
 }
-$_SESSION = array(); 
-session_destroy(); 
-
-ob_start(); // start output buffering
-header("Location: index.php"); 
-ob_end_flush(); // end output buffering and send output to the browser
-
+session_destroy();
+header('Location: index.php');
 exit();
-?>

@@ -1,47 +1,16 @@
 <?php
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$id = require_login();
 
-// Check if user is logged in
-session_start();
-
-if (!isset($_SESSION['id'])) {
-  header('Location: login.php');
-  exit();
-}
-
-// Connect to database
-$sname = "localhost";
-$usname = "root";
-$password = "";
-$db_name = "atlasmoney";
-
-$conn = new mysqli($sname, $usname, $password, $db_name);
-
-if ($conn->connect_error) {
-  die("Connection failed: " . $conn->connect_error);
-}
-
-// Check if form is submitted
 if (isset($_POST['delete'])) {
-
-  // Get user ID from session
-  $id = $_SESSION['id'];
-
-  // Delete user account from database
-  $sql = "DELETE FROM atlasin WHERE id = $id";
-
-  if ($conn->query($sql) === TRUE) {
-    // Account deleted successfully
+    csrf_check();
+    db_query($conn, 'DELETE FROM atlasin WHERE id = ?', 'i', $id);
+    $_SESSION = [];
     session_destroy();
     header('Location: index.php');
     exit();
-  } else {
-    // Error deleting account
-    echo "Error deleting account: " . $conn->error;
-  }
 }
-
-$conn->close();
-
 ?>
 
 <!DOCTYPE html>
@@ -108,6 +77,7 @@ $conn->close();
   </header>
   <p>Are you sure you want to delete your account? This action cannot be undone.</p>
   <form method="post">
+    <?= csrf_field() ?>
     <input type="submit" name="delete" value="Delete Account">
     <input type="button" value="Cancel" onclick="window.location.href='atlasmoney.php'">
   </form>

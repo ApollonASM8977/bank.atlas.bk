@@ -1,27 +1,17 @@
 <?php
-session_start();
-if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
-
-	require_once "db_connect.php";
-	$userId = $_SESSION['id'];
-
-	// Retrieve user's balance from the database
-	$query = "SELECT balance FROM atlasin WHERE id = '$userId'";
-	$result = mysqli_query($conn, $query);
-	$balance = mysqli_fetch_assoc($result)['balance'];
-
-	// Retrieve user's last 3 transactions from the database
-	// Retrieve user's last 3 transactions from the database with sender and receiver names
-	$query = "SELECT t.timestamp, a1.name AS sender_name, a1.phone AS sender_phone, a2.name AS receiver_name, a2.phone AS receiver_phone,(t.amount - t.fees) as amount , t.transaction_number as trans_id
-	FROM transaction t
-	JOIN atlasin a1 ON t.sender = a1.id
-	JOIN atlasin a2 ON t.receiver = a2.id
-	WHERE t.sender = '$userId' OR t.receiver = '$userId'
-	ORDER BY t.timestamp DESC
-	LIMIT 3";
-
-	$result = mysqli_query($conn, $query);
-
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$userId = require_login();
+$balance = db_row($conn, 'SELECT balance FROM atlasin WHERE id = ?', 'i', $userId)['balance'] ?? 0;
+// Last 3 transactions of this user, with sender and receiver names
+$result = db_query($conn, "SELECT t.timestamp, a1.name AS sender_name, a1.phone AS sender_phone, a2.name AS receiver_name, a2.phone AS receiver_phone,
+           (t.amount - t.fees) AS amount, t.transaction_number AS trans_id
+    FROM transaction t
+    JOIN atlasin a1 ON t.sender = a1.id
+    JOIN atlasin a2 ON t.receiver = a2.id
+    WHERE t.sender = ? OR t.receiver = ?
+    ORDER BY t.timestamp DESC
+    LIMIT 3", 'ii', $userId, $userId);
 ?>
 
 	<!DOCTYPE html>
@@ -43,7 +33,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 				</p>
 			</div>
 			<div class="right-side">
-				<a href="assistance.html">Assistance</a>
+				<a href="Assistance.php">Assistance</a>
 				<a href="updateProfile.php">Profile</a>
 				<a href="transactionDetail.php">Transaction Details</a>
 				<a href="logout.php">Logout</a>
@@ -75,13 +65,13 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 						<tbody>
 							<?php while ($row = mysqli_fetch_assoc($result)) { ?>
 								<tr>
-									<td><?php echo $row['timestamp']; ?></td>
-									<td><?php echo $row['sender_name']; ?></td>
-									<td><?php echo $row['sender_phone']; ?></td>
-									<td><?php echo $row['receiver_name']; ?></td>
-									<td><?php echo $row['receiver_phone']; ?></td>
+									<td><?= e($row['timestamp']) ?></td>
+									<td><?= e($row['sender_name']) ?></td>
+									<td><?= e($row['sender_phone']) ?></td>
+									<td><?= e($row['receiver_name']) ?></td>
+									<td><?= e($row['receiver_phone']) ?></td>
 									<td><?php echo number_format($row['amount'], 0, '', ','); ?> FCFA</td>
-									<td><?php echo $row['trans_id']; ?></td>
+									<td><?= e($row['trans_id']) ?></td>
                     </tr>
 								</tr>
 							<?php } ?>
@@ -94,7 +84,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 
 		<script>
 			const nameElement = document.getElementById('name');
-			const userName = '<?php echo $_SESSION["name"]; ?>';
+			const userName = <?= js((string) ($_SESSION['name'] ?? '')) ?>;
 			let currentIndex = 0;
 
 			setInterval(() => {
@@ -115,7 +105,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 					toggleBalanceButton.innerText = 'Show Balance';
 				} else {
 					balanceElement.style.visibility = 'visible';
-					balanceElement.textContent = '<?php echo $balance; ?> FCFA';
+					balanceElement.textContent = <?= js(number_format((float) $balance, 0, '', ',') . ' FCFA') ?>;
 					toggleBalanceButton.innerText = 'Hide Balance';
 				}
 				isBalanceVisible = !isBalanceVisible;
@@ -128,9 +118,5 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 
 	</html>
 <?php
-	mysqli_close($conn);
-} else {
-	header("Location: index.php");
-	exit();
-}
+mysqli_close($conn);
 ?>

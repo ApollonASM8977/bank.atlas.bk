@@ -1,3 +1,8 @@
+<?php
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+require_login();
+?>
 <!DOCTYPE html>
 <html>
 <head>
@@ -79,15 +84,16 @@
 		<h1>Assistance Page</h1>
 	</header>
     <form method="POST" action="Assistance1.php">
+		<?= csrf_field() ?>
 
 		<label for="date">Date :</label>
 		<input type="date" id="date" name="date" required> <br> <br>
 
 		<label for="issue">Issue Encountered :</label>
-		<textarea id="issue" name="issue" rows="5" required></textarea>
+		<textarea id="issue" name="issue" rows="5" maxlength="2000" required></textarea>
 
 		<label for="expectation">Expectation :</label>
-		<textarea id="expectation" name="expectation" rows="5" required></textarea>
+		<textarea id="expectation" name="expectation" rows="5" maxlength="2000" required></textarea>
 
 		<input type="submit" value="Submit">
 		<input type="button" value="Back" onclick="window.location.href='atlasmoney.php'">

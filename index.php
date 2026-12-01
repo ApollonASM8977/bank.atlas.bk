@@ -1,4 +1,7 @@
-<?php // © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved ?>
+<?php
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+?>
 <!DOCTYPE html>
     <html>
         <head>
@@ -16,11 +19,11 @@
                     <p class="error"> <?php echo htmlspecialchars($_GET['error'], ENT_QUOTES, 'UTF-8'); ?></p>
                 <?php 
                 } ?>
-                <form>
+                <?= csrf_field() ?>
                     <P>Phone Number</P>
-                    <input type="text" name="phone" placeholder="Please enter your phone number" maxlength="10">
+                    <input type="text" name="phone" placeholder="Please enter your phone number" maxlength="15">
                     <P>Password </P>
-                    <input type="password" name="password" maxlength="4" placeholder="Enter your ( 4 ) digit password"> <br>
+                    <input type="password" name="password" maxlength="64" placeholder="Enter your password"> <br>
                     <p> <a href="register.php"> Create a new account ? </a> </p> <br>
                     <p> <a href="forgetPassword.php"> Forget password ? </a> </p> <br>
                     <div class="flex-parent jc-center">
@@ -137,7 +140,6 @@
                                 margin: 20 px auto;
                             }
                     </style>
-                </form>
             </form>
          </body>
     </html>

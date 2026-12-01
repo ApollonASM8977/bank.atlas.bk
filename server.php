@@ -1,69 +1,53 @@
 <?php
 // © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
-session_start();
+// Registration (form: register.php). Text is stored as typed and escaped when it is displayed.
+require_once __DIR__ . '/security.php';
 
-$con = mysqli_connect('localhost', 'root', '', 'atlasmoney');
-mysqli_select_db($con, 'atlasmoney');
-
-// Sanitize inputs
-$name         = trim(htmlspecialchars($_POST['name'],         ENT_QUOTES, 'UTF-8'));
-$email        = trim(htmlspecialchars($_POST['email'],        ENT_QUOTES, 'UTF-8'));
-$phone        = trim(htmlspecialchars($_POST['phone'],        ENT_QUOTES, 'UTF-8'));
-$Pass         = $_POST['password'];
-$confirm_Pass = $_POST['repeatPassword'];
-
-// Validate password length (minimum 8 characters for security)
-if (strlen($Pass) < 8) {
-    header("Location: register.php?error=" . urlencode("Password must be at least 8 characters"));
+function back_to_register(string $message): void
+{
+    header('Location: register.php?error=' . urlencode($message));
     exit();
 }
 
-// Verify password confirmation
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: register.php');
+    exit();
+}
+csrf_check();
+
+$name         = post_text('name');
+$email        = post_text('email');
+$phone        = post_text('phone');
+$Pass         = $_POST['password'] ?? '';
+$confirm_Pass = $_POST['repeatPassword'] ?? '';
+
+if ($name === '' || mb_strlen($name) > 100) {
+    back_to_register('Name is required (100 characters at most)');
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
+    back_to_register('Please enter a valid email address');
+}
+if (!preg_match('/^\+?[0-9]{8,14}$/', $phone)) {
+    back_to_register('Please enter a valid phone number (8 to 14 digits)');
+}
+if (!is_string($Pass) || strlen($Pass) < 8 || strlen($Pass) > 64) {
+    back_to_register('Password must be 8 to 64 characters');
+}
 if ($Pass !== $confirm_Pass) {
-    header("Location: register.php?error=" . urlencode("Passwords do not match"));
-    exit();
+    back_to_register('Passwords do not match');
 }
 
-// Check duplicate email or phone — prepared statement
-$stmt = mysqli_prepare($con, "SELECT email, phone FROM atlasin WHERE email = ? OR phone = ?");
-mysqli_stmt_bind_param($stmt, "ss", $email, $phone);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-
-if (mysqli_num_rows($result) > 0) {
-    $row = mysqli_fetch_assoc($result);
-    $error = ($email === $row['email']) ? "Email already exists" : "Phone number already registered";
-    header("Location: register.php?error=" . urlencode($error));
-    exit();
+$existing = db_row($conn, 'SELECT email FROM atlasin WHERE email = ? OR phone = ?', 'ss', $email, $phone);
+if ($existing) {
+    back_to_register($existing['email'] === $email ? 'Email already exists' : 'Phone number already registered');
 }
 
-// Hash password before storage (bcrypt, cost 12)
-$hashedPass = password_hash($Pass, PASSWORD_BCRYPT, ['cost' => 12]);
+db_query($conn, 'INSERT INTO atlasin (name, email, phone, password, balance) VALUES (?, ?, ?, ?, 0)',
+    'ssss', $name, $email, $phone, password_hash($Pass, PASSWORD_DEFAULT));
 
-// Insert new user — prepared statement
-$stmt_insert = mysqli_prepare($con,
-    "INSERT INTO atlasin (name, email, phone, password) VALUES (?, ?, ?, ?)"
-);
-mysqli_stmt_bind_param($stmt_insert, "ssss", $name, $email, $phone, $hashedPass);
-mysqli_stmt_execute($stmt_insert);
-
-// Fetch inserted user for session
-$stmt_auth = mysqli_prepare($con, "SELECT * FROM atlasin WHERE phone = ?");
-mysqli_stmt_bind_param($stmt_auth, "s", $phone);
-mysqli_stmt_execute($stmt_auth);
-$result_auth = mysqli_stmt_get_result($stmt_auth);
-
-if (mysqli_num_rows($result_auth) === 1) {
-    $row = mysqli_fetch_assoc($result_auth);
-    $_SESSION['name']  = $row['name'];
-    $_SESSION['phone'] = $row['phone'];
-    $_SESSION['email'] = $row['email'];
-    $_SESSION['id']    = $row['id'];
-    header("Location: atlasmoney.php");
-    exit();
-} else {
-    header("Location: login.php?error=" . urlencode("Registration failed. Please try again."));
-    exit();
-}
-?>
-
+session_regenerate_id(true);
+$_SESSION['id']    = (int) mysqli_insert_id($conn);
+$_SESSION['name']  = $name;
+$_SESSION['phone'] = $phone;
+header('Location: atlasmoney.php');
+exit();

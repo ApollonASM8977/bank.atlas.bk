@@ -1,12 +1,7 @@
 <?php
 // © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
-session_start();
-include "db_connect.php";
-
-if (!isset($_SESSION['id'])) {
-    header("Location: index.php");
-    exit();
-}
+require_once __DIR__ . '/security.php';
+require_login();
 
 $id       = (int) $_SESSION['id'];
 $name     = "";
@@ -52,8 +47,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $found = mysqli_stmt_fetch($stmt);
             mysqli_stmt_close($stmt);
 
-            if (!$found) {
-                $error = "Agent phone number not found.";
+            if (!$found || $agent_role !== 'agent') {
+                $error = "This phone number is not an Atlas Money agent.";
             } else {
                 // Check user balance (prepared)
                 $stmt = mysqli_prepare($conn, "SELECT balance FROM atlasin WHERE id = ?");
@@ -74,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     try {
                         // Debit user
                         $s1 = mysqli_prepare($conn, "UPDATE atlasin SET balance = balance - ? WHERE id = ? AND balance >= ?");
-                        mysqli_stmt_bind_param($s1, "dii", $debit, $id, $debit);
+                        mysqli_stmt_bind_param($s1, "did", $debit, $id, $debit);
                         mysqli_stmt_execute($s1);
                         if (mysqli_stmt_affected_rows($s1) !== 1) throw new Exception("Debit failed.");
                         mysqli_stmt_close($s1);

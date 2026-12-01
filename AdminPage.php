@@ -1,24 +1,15 @@
 <?php
-session_start();
-if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
-
-	require_once "db_connect.php";
-	$userId = $_SESSION['id'];
-
-	// Retrieve user's balance from the database
-	$query = "SELECT balance FROM atlasin WHERE id = '$userId'";
-	$result = mysqli_query($conn, $query);
-	$balance = mysqli_fetch_assoc($result)['balance'];
-
-	// Retrieve user's last 3 transactions from the database
-	// Retrieve user's last 3 transactions from the database with sender and receiver names
-	$query = "SELECT t.timestamp, t.sender, t.fees, u.name as sender_name, u.phone as sender_phone
+// © 2026 Aboubacar Sidick Meite (ApollonASM8977) — All Rights Reserved
+require_once __DIR__ . '/security.php';
+$userId = require_admin($conn);
+$balance = db_row($conn, 'SELECT balance FROM atlasin WHERE id = ?', 'i', $userId)['balance'] ?? 0;
+// Latest fees collected
+$result = db_query($conn, "SELECT t.timestamp, t.sender, t.fees, u.name AS sender_name, u.phone AS sender_phone
     FROM transaction t
     INNER JOIN atlasin u ON t.sender = u.id
     WHERE t.fees > 0
     ORDER BY t.timestamp DESC
-    LIMIT 4"; 
-    $result = mysqli_query($conn, $query);
+    LIMIT 4");
 ?>
 
 <!DOCTYPE html>
@@ -34,7 +25,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
             <span class="ATLAS">ATLAS</span>
             <span class="MONEY">MONEY</span>
         </h1>
-        <p id="name">Welcome, <span><?php echo $_SESSION['name']; ?></span></p>
+        <p id="name">Welcome, <span><?= e($_SESSION['name'] ?? '') ?></span></p>
     </div>
     <div class="right-side">
         <a href="AdminFees.php">Transaction Details</a>
@@ -65,9 +56,9 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
                 <tbody>
                 <?php while ($row = mysqli_fetch_assoc($result)) { ?>
                     <tr>
-                        <td><?php echo $row['timestamp']; ?></td>
-                        <td><?php echo $row['sender_name']; ?></td>
-                        <td><?php echo $row['sender_phone']; ?></td>
+                        <td><?= e($row['timestamp']) ?></td>
+                        <td><?= e($row['sender_name']) ?></td>
+                        <td><?= e($row['sender_phone']) ?></td>
 						<td><?php echo number_format($row['fees'], 0, '', ','); ?> FCFA</td>
 
                     </tr>
@@ -81,7 +72,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 
 		<script>
 			const nameElement = document.getElementById('name');
-			const userName = '<?php echo $_SESSION["name"]; ?>';
+			const userName = <?= js((string) ($_SESSION['name'] ?? '')) ?>;
 			let currentIndex = 0;
 
 			setInterval(() => {
@@ -102,7 +93,7 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 					toggleBalanceButton.innerText = 'Show Balance';
 				} else {
 					balanceElement.style.visibility = 'visible';
-					balanceElement.textContent = '<?php echo $balance; ?> FCFA';
+					balanceElement.textContent = <?= js(number_format((float) $balance, 0, '', ',') . ' FCFA') ?>;
 					toggleBalanceButton.innerText = 'Hide Balance';
 				}
 				isBalanceVisible = !isBalanceVisible;
@@ -115,9 +106,5 @@ if (isset($_SESSION['id']) && isset($_SESSION['phone'])) {
 
 	</html>
 <?php
-	mysqli_close($conn);
-} else {
-	header("Location: index.php");
-	exit();
-}
+mysqli_close($conn);
 ?>
