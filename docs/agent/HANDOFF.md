@@ -45,4 +45,8 @@ Dernière mise à jour : 01/12/2026.
   - **Sur tout autre ordinateur** : supprimer le dossier du dépôt et le recloner (ne jamais fusionner ni pousser depuis un ancien clone :
     l'ancien historique reviendrait). Ancien dossier de ce PC et sauvegarde : `~/backup-repos/` (privé, contient les données).
   - Dependabot a ouvert la PR n° 2 vers `stg` (actions/checkout 3.7.0 → 7.0.1, scan vert) : à relire.
-  - Pas vérifié : import réel de `schema.sql` + `seed_demo.sql` dans MariaDB (équivalence prouvée par script).
+  - **Vérifié de bout en bout le 01/12/2026** (MariaDB 11.4.14 portable, empreinte officielle vérifiée, base jetable sur 127.0.0.1,
+    supprimée ensuite) : `schema.sql` puis `seed_demo.sql` s'importent (3 tables, 4 comptes, aucune adresse réelle) ; les comptes
+    de démo 2 et 4 se connectent avec le mot de passe de démo, l'administrateur 1 non ; `tests/security_e2e.py` 36/36 ; aucun
+    avertissement PHP.
+  - Dependabot n° 2 (actions/checkout 7.0.1, même commit que celui vérifié pour security-kit) fusionnée dans `stg`.
