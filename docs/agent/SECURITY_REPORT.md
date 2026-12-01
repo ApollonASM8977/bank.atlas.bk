@@ -4,9 +4,9 @@ Généré le 2026-12-01 par `security-kit/security_report.py` depuis GitHub (`Ap
 
 | Contrôle | État |
 |---|---|
-| Scan commun (gitleaks, OSV-Scanner, Semgrep) | 0 secret(s), 0 dépendance(s) vulnérable(s), 4 constat(s) de code (success, `stg` `334cc04`, le 2026-12-01) : https://github.com/ApollonASM8977/bank.atlas.bk/actions/runs/46732851162 |
+| Scan commun (gitleaks, OSV-Scanner, Semgrep) | in_progress le 2026-12-01, rapport indisponible (expiré ?) : https://github.com/ApollonASM8977/bank.atlas.bk/actions/runs/46765004150 |
 | Alertes Dependabot | 0 ouverte(s) |
-| Alertes CodeQL (code scanning) | 2 ouverte(s) : high 1, medium 1 |
+| Alertes CodeQL (code scanning) | 0 ouverte(s) |
 | Alertes secret scanning de GitHub | 0 ouverte(s) |
 
 Dépôt public : ce fichier ne donne que des compteurs. Le détail est dans l'aperçu privé du propriétaire (`agents-rules/SECURITY_OVERVIEW.md`) et dans l'onglet Security de GitHub.
