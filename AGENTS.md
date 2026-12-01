@@ -9,6 +9,7 @@
 - **Stack**: PHP 8, MySQL, HTML/CSS/JS, GitHub Actions (`bank.yml` on `main`).
 - **Install, run, test**:
   - Local PHP and MySQL (for example XAMPP); import `atlasmoney.sql`; the connection reads DB_HOST, DB_USER, DB_PASSWORD, DB_NAME (XAMPP defaults otherwise; never commit credentials). Create the administrator as `README.md` says.
+  - Security test: `tests/security_e2e.py` against a running copy on a throwaway database (36 checks must pass; how: header of the script).
 - **Branches**: work and test on `stg`; `main` is production and only receives work the owner has validated, merged from `stg` on the owner's OK. A push to `main` deploys: the workflow `bank.yml` runs.
 - **Security scan**: `.github/workflows/security.yml` calls the shared kit `ApollonASM8977/security-kit` (gitleaks on the whole history, OSV-Scanner, Semgrep; read-only, pinned by commit) on every push to `stg` and `main`, every pull request, by hand, and on Mondays once the file is on the default branch; it fails when a secret is found. `.github/dependabot.yml` opens monthly update pull requests to `stg` (active only from the default branch). Report: `docs/agent/SECURITY_REPORT.md`, regenerated with `python security_report.py --only bank.atlas.bk` from the security-kit folder.
 - **Folder**: mini-PC `D:\My Project\Personnel\bank.atlas.bk`; on another computer, `~/agents-rules/sync-all.cmd` clones it in the same place under that computer's root.

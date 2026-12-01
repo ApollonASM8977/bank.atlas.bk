@@ -27,7 +27,7 @@ Dernière mise à jour : 01/12/2026.
     `is_admin`, `role`, `failed_logins`, `locked_until` ; montants décimaux ; données d'exemple fictives sans mot de passe.
   - Supprimés : `registration.php` (inutilisé, lançait une inscription vide) et `atlas.js` (inutilisé, faille XSS signalée).
   - Vérifié : `php -l` sur tous les fichiers, aucune requête non préparée, aucun affichage non échappé, un jeton CSRF vérifié
-    par chaque page qui reçoit un formulaire. **Pas encore vérifié en faisant tourner l'appli** (pas de MySQL sur le mini-PC).
+    par chaque page qui reçoit un formulaire. **Vérifié de bout en bout le 01/12/2026** (accord « Oui, teste-la ») : `tests/security_e2e.py`, 36 contrôles sur 36 avec MariaDB 11.4.14 portable (empreinte officielle vérifiée, base jetable, supprimée ensuite) ; le même test contre l'ancien code : 27 échecs (preuve qu'il détecte les failles). Aucun avertissement PHP. Détail : `docs/agent/TEST_REPORT.md`.
 - **À signaler au propriétaire** : l'historique public du dépôt contient l'ancien `atlasmoney.sql` avec de vrais e-mails et
   téléphones et des mots de passe d'exemple en clair ; le nettoyer demande une réécriture d'historique (son accord). Le README
   public donnait aussi le compte administrateur ; il est retiré de la version actuelle.

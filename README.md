@@ -116,6 +116,10 @@ Agents (who receive withdrawals): `UPDATE atlasin SET role = 'agent' WHERE phone
 
 The database of an older version (password column `int(4)`, no `is_admin`) must be imported again from `atlasmoney.sql`.
 
+### Security test
+
+`tests/security_e2e.py` replays the security checks against a running copy (36 checks). It changes accounts: use a throwaway database only (see the header of the script).
+
 ---
 
 ## Tech Stack
