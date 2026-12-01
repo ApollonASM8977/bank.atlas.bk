@@ -28,6 +28,15 @@ Dernière mise à jour : 01/12/2026.
   - Supprimés : `registration.php` (inutilisé, lançait une inscription vide) et `atlas.js` (inutilisé, faille XSS signalée).
   - Vérifié : `php -l` sur tous les fichiers, aucune requête non préparée, aucun affichage non échappé, un jeton CSRF vérifié
     par chaque page qui reçoit un formulaire. **Vérifié de bout en bout le 01/12/2026** (accord « Oui, teste-la ») : `tests/security_e2e.py`, 36 contrôles sur 36 avec MariaDB 11.4.14 portable (empreinte officielle vérifiée, base jetable, supprimée ensuite) ; le même test contre l'ancien code : 27 échecs (preuve qu'il détecte les failles). Aucun avertissement PHP. Détail : `docs/agent/TEST_REPORT.md`.
-- **À signaler au propriétaire** : l'historique public du dépôt contient l'ancien `atlasmoney.sql` avec de vrais e-mails et
-  téléphones et des mots de passe d'exemple en clair ; le nettoyer demande une réécriture d'historique (son accord). Le README
-  public donnait aussi le compte administrateur ; il est retiré de la version actuelle.
+- **Nettoyage du 01/12/2026** (branche `security-cleanup`, demande du propriétaire « vérifie tous les dépôts et nettoie-les ») :
+  - `atlasmoney.sql` remplacé par `schema.sql` (structure seule, tables identiques à celles testées de bout en bout) et
+    `seed_demo.sql` (comptes fictifs en example.com, mot de passe de démo stocké haché, administrateur sans mot de passe).
+    `.gitignore` refuse tout autre `.sql`, `.env*` et `config.local.php`.
+  - Identifiants de la base : `config.local.php` (ignoré, modèle `config.example.php`), sinon variables d'environnement.
+    Vérifié : le fichier local passe avant l'environnement, le message d'erreur reste générique.
+  - `delete.txt` supprimé (vieille copie de `delete.php` avec une requête non préparée).
+  - Historique réécrit avec git filter-repo dans une copie à part (`~/cleanup-repos/bank.atlas.bk`), sauvegarde miroir
+    `~/backup-repos/bank.atlas.bk-2026-12-01.git` : `atlasmoney.sql` retiré de tous les commits, identifiants de démo de
+    l'ancien README et de l'ancien `login.php` remplacés. **Rien n'est poussé avant l'accord du propriétaire** (push --force).
+  - Reste sur GitHub après le push : la référence de la pull request n° 1 (seul le support GitHub peut la purger), les clones
+    et les caches déjà faits.

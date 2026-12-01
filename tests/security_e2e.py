@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """End-to-end security test of Atlas Money against a running copy (standard library only).
 
-It creates, changes and deletes accounts: run it ONLY on a throwaway database imported from atlasmoney.sql.
+It creates, changes and deletes accounts: run it ONLY on a throwaway database imported from schema.sql
+and seed_demo.sql.
 Environment:
   ATLAS_E2E_DB_IS_DISPOSABLE=1   required, confirms the database may be changed
   ATLAS_URL                      default http://127.0.0.1:8090 (for example: php -S 127.0.0.1:8090 -t .)

@@ -1,10 +1,15 @@
 # Environment / config files with real credentials
 .env
+.env.*
 config.local.php
 
-# Database dumps with real user data (schema files like atlasmoney.sql are OK to commit)
-*_dump.sql
-*_backup.sql
+# Database dumps may hold real user data: only the structure and the fictitious demo data are committed
+*.sql
+!schema.sql
+!seed_demo.sql
+
+# Python caches (tests/)
+__pycache__/
 
 # OS / editor artifacts
 .DS_Store

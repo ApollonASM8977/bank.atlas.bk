@@ -35,6 +35,8 @@
 | Access control | ✅ admin pages only for an account with `is_admin = 1`, checked in the database on every request |
 | Login rate limiting | ✅ 3 failed attempts lock the account for 1 hour (stored in the database) |
 | Session | ✅ new session id at sign-in, HttpOnly and SameSite cookie (Secure over HTTPS) |
+| Database credentials | ✅ never in the code: `config.local.php` (ignored by Git, from `config.example.php`) or environment variables |
+| Demo data | ✅ 100% fictitious (`seed_demo.sql`: example.com addresses, passwords stored hashed); no real person's data in the repository or its history |
 | HTTPS enforcement | ⚠️ Configure via server (Apache/Nginx) |
 
 > **Note:** This project was built for educational purposes. Security fixes of 2026-12-01 (shared security scan): see `docs/agent/HANDOFF.md`. Before any real deployment: HTTPS, a real identity check for password resets, and a review of the money flows.
@@ -63,8 +65,11 @@ bank.atlas.bk/
 ├── Assistance.php      # Support page (form)
 ├── Assistance1.php     # Support request handler
 ├── security.php        # Shared start: session, CSRF, escaping, access checks, prepared queries
-├── db_connect.php      # Database connection (environment variables)
-├── atlasmoney.sql      # Database schema + seed
+├── db_connect.php      # Database connection (config.local.php or environment variables)
+├── config.example.php  # Template of config.local.php (the real file is ignored by Git)
+├── schema.sql          # Database structure, no data
+├── seed_demo.sql       # Fictitious demo data, local demo only
+├── tests/              # End-to-end security test
 ├── atlas.css           # Main styles
 └── .github/workflows/  # CI pipeline
 ```
@@ -73,7 +78,7 @@ bank.atlas.bk/
 
 ## Database Schema
 
-The full schema is `atlasmoney.sql`: tables `atlasin` (users, with `password` hashed, `is_admin`, `role` = `user` or `agent`,
+The full schema is `schema.sql`: tables `atlasin` (users, with `password` hashed, `is_admin`, `role` = `user` or `agent`,
 `failed_logins`, `locked_until`), `transaction` and `assistance`. Amounts are `DECIMAL(15,2)`.
 
 ---
@@ -91,12 +96,15 @@ The full schema is `atlasmoney.sql`: tables `atlasin` (users, with `password` ha
 # 1. Clone the repository
 git clone https://github.com/ApollonASM8977/bank.atlas.bk.git
 
-# 2. Import the database
-# Open phpMyAdmin or MySQL CLI:
-mysql -u root -p < atlasmoney.sql
+# 2. Create the database and import the structure (phpMyAdmin or the MySQL CLI)
+mysql -u root -p -e "CREATE DATABASE atlasmoney CHARACTER SET utf8mb4"
+mysql -u root -p atlasmoney < schema.sql
+#    Local demo only (never on a real server): fictitious accounts
+mysql -u root -p atlasmoney < seed_demo.sql
 
 # 3. Configure the connection (only if it is not XAMPP's default root without password):
-#    set the environment variables DB_HOST, DB_USER, DB_PASSWORD, DB_NAME (never write them in the code)
+#    copy config.example.php to config.local.php and fill it in (ignored by Git),
+#    or set the environment variables DB_HOST, DB_USER, DB_PASSWORD, DB_NAME
 
 # 4. Place in your web server root (e.g. htdocs/ for XAMPP)
 # 5. Open http://localhost/bank.atlas.bk/
@@ -104,8 +112,11 @@ mysql -u root -p < atlasmoney.sql
 
 ### Create the administrator
 
-The demo accounts of `atlasmoney.sql` are fictitious and have no usable password. Account 1 is the administrator
-(it receives the fees). Give it a password of your own, once, on your computer:
+`seed_demo.sql` holds fictitious accounts for a local demo: `0100000002`, `0100000003` and the agent `0100000004`,
+all with the demo password `AtlasDemo-2026` (stored hashed). Never import it on a real server.
+
+Account 1 is the administrator (it receives the fees) and has no usable password. Give it one of your own, once, on
+your computer:
 
 ```bash
 php -r "echo password_hash('choose-a-long-password', PASSWORD_DEFAULT), PHP_EOL;"
@@ -114,7 +125,7 @@ php -r "echo password_hash('choose-a-long-password', PASSWORD_DEFAULT), PHP_EOL;
 
 Agents (who receive withdrawals): `UPDATE atlasin SET role = 'agent' WHERE phone = '...';`
 
-The database of an older version (password column `int(4)`, no `is_admin`) must be imported again from `atlasmoney.sql`.
+The database of an older version (password column `int(4)`, no `is_admin`) must be imported again from `schema.sql` (and `seed_demo.sql` for the demo).
 
 ### Security test
 
