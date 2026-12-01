@@ -37,6 +37,12 @@ Dernière mise à jour : 01/12/2026.
   - `delete.txt` supprimé (vieille copie de `delete.php` avec une requête non préparée).
   - Historique réécrit avec git filter-repo dans une copie à part (`~/cleanup-repos/bank.atlas.bk`), sauvegarde miroir
     `~/backup-repos/bank.atlas.bk-2026-12-01.git` : `atlasmoney.sql` retiré de tous les commits, identifiants de démo de
-    l'ancien README et de l'ancien `login.php` remplacés. **Rien n'est poussé avant l'accord du propriétaire** (push --force).
-  - Reste sur GitHub après le push : la référence de la pull request n° 1 (seul le support GitHub peut la purger), les clones
-    et les caches déjà faits.
+    l'ancien README et de l'ancien `login.php` remplacés. **Poussé le 01/12/2026** sur l'accord « Yes, with main fixed » (conseil D-001) : `main` = `stg` = `security-cleanup`
+    (`03df4ec`), push --force avec bail sur les anciens commits ; vérifié ensuite sur un clone neuf de GitHub : gitleaks 0 (23 commits),
+    l'ancienne base dans aucun commit ; scans Security de `main` et `stg` verts.
+  - Reste sur GitHub après le push : la référence de la pull request n° 1 (seul le support GitHub peut la purger : ticket à ouvrir
+    par le propriétaire avec les premiers commits changés `386531b` et `1f9ffab`), les clones et les caches déjà faits.
+  - **Sur tout autre ordinateur** : supprimer le dossier du dépôt et le recloner (ne jamais fusionner ni pousser depuis un ancien clone :
+    l'ancien historique reviendrait). Ancien dossier de ce PC et sauvegarde : `~/backup-repos/` (privé, contient les données).
+  - Dependabot a ouvert la PR n° 2 vers `stg` (actions/checkout 3.7.0 → 7.0.1, scan vert) : à relire.
+  - Pas vérifié : import réel de `schema.sql` + `seed_demo.sql` dans MariaDB (équivalence prouvée par script).
