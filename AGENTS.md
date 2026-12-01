@@ -12,7 +12,7 @@
 - **Branches**: work and test on `stg`; `main` is production and only receives work the owner has validated, merged from `stg` on the owner's OK. A push to `main` deploys: the workflow `bank.yml` runs.
 - **Security scan**: `.github/workflows/security.yml` calls the shared kit `ApollonASM8977/security-kit` (gitleaks on the whole history, OSV-Scanner, Semgrep; read-only, pinned by commit) on every push to `stg` and `main`, every pull request, by hand, and on Mondays once the file is on the default branch; it fails when a secret is found. `.github/dependabot.yml` opens monthly update pull requests to `stg` (active only from the default branch). Report: `docs/agent/SECURITY_REPORT.md`, regenerated with `python security_report.py --only bank.atlas.bk` from the security-kit folder.
 - **Folder**: mini-PC `D:\My Project\Personnel\bank.atlas.bk`; on another computer, `~/agents-rules/sync-all.cmd` clones it in the same place under that computer's root.
-- **Where we are**: `README.md`; create `docs/agent/HANDOFF.md` (and the other traces of the master file) as soon as real work starts here.
+- **Where we are**: `docs/agent/HANDOFF.md` (read first).
 - **Rules learned on this project**:
   - Every page starts with `require_once __DIR__ . '/security.php';` and uses its helpers: `db_query`/`db_row` (prepared statements only), `e()` for HTML and `js()` for scripts, `csrf_field()` in every POST form and `csrf_check()` in its handler, `require_login()` / `require_admin($conn)`.
   - No account, password or real personal data in the code, the SQL dump or the README (public repository).
