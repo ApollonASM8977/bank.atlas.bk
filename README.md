@@ -8,6 +8,8 @@
 > Users can create accounts, send money to other users, view transaction history, and manage their balance.  
 > Admin panel for fee management and user overview.
 
+![Atlas Money — demo: login, send money, transaction history and admin panel](atlas.gif)
+
 ---
 
 ## Features
